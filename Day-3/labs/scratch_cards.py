@@ -10,19 +10,19 @@
 # def binary_search(items, target):
 #     lo = 0
 #     hi = len(items) - 1
-#
+
 #     while lo <= hi:
 #         mid = (lo + hi) // 2
-#
+
 #         if items[mid] == target:
 #             return mid
 #         elif items[mid] < target:
 #             lo = mid + 1
 #         else:
 #             hi = mid - 1
-#
+
 #     return -1
-#
+
 # numbers = [2, 5, 8, 12, 19]
 # print(binary_search(numbers, 12), binary_search(numbers, 7))
 
@@ -129,15 +129,15 @@
 # only the six bracket characters. At the end, an empty stack means all openers matched.
 # Time is O(n); the stack uses O(n) extra space in the worst case.
 
-def reverse_list(head):
-    prev = None
-    cur = head
-    while cur:
-        nxt = cur.next
-        cur.next = prev
-        prev = cur
-        cur = nxt
-    return prev
+# def reverse_list(head):
+#     prev = None
+#     cur = head
+#     while cur:
+#         nxt = cur.next
+#         cur.next = prev
+#         prev = cur
+#         cur = nxt
+#     return prev
 
 
 # Concept Card: Singly linked list vs array
@@ -238,3 +238,139 @@ def reverse_list(head):
 # None terminates the new tail. Return new_head, then assign it back to head. Time O(n);
 # call-stack space O(n). A long list may exceed Python's recursion limit; iterative
 # reversal uses O(1) extra space and avoids that limit.
+
+
+# Concept Card: Merge sort and quicksort
+# Both use divide and conquer: divide data into smaller parts, solve them, then combine.
+
+# 1. Merge sort divides in half, recursively sorts both halves, then merges them.
+# The merge step takes the smaller next value from the two already-sorted halves.
+
+# -------------------------- Uncomment to run ---------------------------------------- #
+# def mergesort(a):
+#     if len(a) <= 1:
+#         return a
+#
+#     mid = len(a) // 2
+#     left = mergesort(a[:mid])
+#     right = mergesort(a[mid:])
+#
+#     result = []
+#     i = j = 0
+#     while i < len(left) and j < len(right):
+#         if left[i] <= right[j]:
+#             result.append(left[i])
+#             i += 1
+#         else:
+#             result.append(right[j])
+#             j += 1
+#
+#     result.extend(left[i:])
+#     result.extend(right[j:])
+#     return result
+#
+# print(mergesort([5, 2, 4, 1, 4]))
+
+# ------------------------------------------------------------------------------------ #
+# Output: [1, 2, 4, 4, 5]
+# The base case is an empty or one-item list, which is already sorted. Slices make
+# left/right sublists. i and j track the next unused values. The loop appends the
+# smaller next value; once one side runs out, extend appends the remaining sorted tail.
+# Choosing left first on ties (<=) preserves equal-item order: merge sort is stable.
+# Time is O(n log n) in all cases; this implementation uses O(n) extra list space.
+
+# 2. Quicksort chooses a pivot, partitions values around it, and recursively sorts sides.
+# This list-comprehension version returns new lists; it is not the in-place variant.
+
+# -------------------------- Uncomment to run ---------------------------------------- #
+# def quicksort(a):
+#     if len(a) <= 1:
+#         return a
+#     pivot = a[len(a) // 2]
+#     left  = [x for x in a if x < pivot]
+#     mid   = [x for x in a if x == pivot]
+#     right = [x for x in a if x > pivot]
+#     return quicksort(left) + mid + quicksort(right)
+#
+# print(quicksort([5, 2, 4, 1, 4]))
+
+# ------------------------------------------------------------------------------------ #
+# Output: [1, 2, 4, 4, 5]
+# The pivot is the value at the middle index (4 here). Each comprehension filters a
+# into values less than, equal to, or greater than that pivot. Including every pivot-
+# equal value in mid keeps duplicates. + concatenates the sorted left side, middle
+# values, and sorted right side. Average time is O(n log n); worst case is O(n^2) for
+# very unbalanced partitions. This version allocates partition lists, so it is not
+# in-place. Random or median-of-three pivot selection makes poor splits less likely.
+# Python's sorted() or list.sort() is usually preferred in real code.
+
+
+# Concept Card: sorted with key and stability
+# sorted() returns a new list; list.sort() changes a list in place and returns None.
+# key is a function that extracts the comparison value from each item.
+
+# 1. Sort dictionaries by a key, and compare sorted() with list.sort().
+
+# -------------------------- Uncomment to run ---------------------------------------- #
+# incidents = [
+#     {"title": "A", "sev": 2},
+#     {"title": "B", "sev": 1},
+#     {"title": "C", "sev": 2},
+#     {"title": "D", "sev": 1},
+# ]
+# by_sev = sorted(incidents, key=lambda i: i["sev"])
+# print([i["title"] for i in by_sev])
+# print([i["title"] for i in incidents])
+#
+# in_place = incidents.copy()
+# result = in_place.sort(key=lambda i: i["sev"])
+# print([i["title"] for i in in_place], result)
+
+# ------------------------------------------------------------------------------------ #
+# Output:
+# ['B', 'D', 'A', 'C']
+# ['A', 'B', 'C', 'D']
+# ['B', 'D', 'A', 'C'] None
+# sorted() creates a new list, leaving incidents in original order. list.sort() mutates
+# in_place and returns None. lambda i: i["sev"] is a one-expression function that reads
+# each dictionary's severity; key functions are called once per item.
+
+# 2. Stability keeps same-severity incidents in their original relative order.
+
+# -------------------------- Uncomment to run ---------------------------------------- #
+# incidents = [
+#     {"title": "A", "sev": 2},
+#     {"title": "B", "sev": 1},
+#     {"title": "C", "sev": 2},
+#     {"title": "D", "sev": 1},
+# ]
+# by_sev = sorted(incidents, key=lambda i: i["sev"])
+# print([i["title"] for i in by_sev])
+
+# ------------------------------------------------------------------------------------ #
+# Output: ['B', 'D', 'A', 'C']
+# Sort is stable: for equal keys, original order is retained (B before D; A before C).
+# Stable sorting lets you sort by a secondary field first, then a primary field.
+
+# 3. Tuple key sorts by severity then title; reverse=True reverses both fields.
+
+# -------------------------- Uncomment to run ---------------------------------------- #
+# incidents = [
+#     {"title": "A", "sev": 2},
+#     {"title": "B", "sev": 1},
+#     {"title": "C", "sev": 2},
+#     {"title": "D", "sev": 1},
+# ]
+# two_keys = sorted(
+#     incidents,
+#     key=lambda i: (i["sev"], i["title"]),
+#     reverse=True,
+# )
+# print([i["title"] for i in two_keys])
+
+# ------------------------------------------------------------------------------------ #
+# Output: ['C', 'A', 'D', 'B']
+# Tuple keys compare left to right: severity is primary, title breaks ties. reverse=True
+# makes both severity and title descending. This print is added to show the result; the
+# supplied snippet created two_keys but did not print it. Reverse sorting remains stable
+# when complete keys are equal.

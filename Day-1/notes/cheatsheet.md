@@ -210,6 +210,18 @@ print(c(), c())  # 1 2
 
 `nonlocal n` tells `inc` to rebind the `n` from `make_counter`, so calls to `c` keep incrementing the same value. `global` similarly tells a function to rebind a name at module level.
 
+## Lambda basics
+
+A `lambda` is a short, anonymous function expression. Write `lambda parameters: expression`; when called, it evaluates that one expression and returns its value. It can take zero or more parameters, but its body must be a single expression, not a block of statements. Use `def` when the function needs multiple steps, a descriptive reusable name, or a docstring.
+
+```python
+double = lambda x: x * 2
+add = lambda x, y: x + y
+print(double(4), add(2, 3))  # 8 5
+```
+
+`lambda x: x * 2` is roughly equivalent to `def double(x): return x * 2`. Here, `x` is the parameter and `x * 2` is the returned expression. In a sorting key, `key=lambda item: item["name"]` means “for each item, use its `name` value as the sort value.” Lambdas are often useful for short callbacks passed to functions such as `sorted`, but a named `def` is clearer for complicated logic.
+
 ## Lambdas created in a loop
 
 A lambda that refers to a loop variable looks up that variable when called. If all lambdas are called after the loop, they all see the final value:

@@ -295,3 +295,214 @@ For `1 → 2 → 3`, recursion reaches node 3 first. As calls return, node 3 poi
 ## Dummy (sentinel) node
 
 A **dummy** or **sentinel** node is a helper node placed before the actual head. It can simplify insertions or deletions near the front because the real head always has a predecessor: the dummy. It is not part of the list's actual values. When using one, the real head is usually `dummy.next`.
+
+# Merge sort and quicksort
+
+**Divide and conquer** means splitting a problem into smaller subproblems, solving them, then combining their results. Merge sort and quicksort both sort this way, but they do their main work at different stages: merge sort combines sorted halves, while quicksort partitions around a pivot before recursive calls.
+
+## Merge sort
+
+```python
+def mergesort(a):
+    if len(a) <= 1:
+        return a
+
+    mid = len(a) // 2
+    left = mergesort(a[:mid])
+    right = mergesort(a[mid:])
+
+    result = []
+    i = j = 0
+
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
+
+print(mergesort([5, 2, 4, 1, 4]))
+```
+
+Output:
+
+```text
+[1, 2, 4, 4, 5]
+```
+
+`def mergesort(a):` defines a function that returns the values of `a` in sorted order. The **base case** `len(a) <= 1` handles lists already sorted because they have at most one item. `mid = len(a) // 2` finds the middle index; `//` is integer (floor) division. `a[:mid]` and `a[mid:]` are **slices**, which create new lists containing the left and right halves. The recursive calls sort those halves.
+
+The **merge** step combines two already-sorted lists. `result` collects the answer; `i` and `j` point to the next unused values in `left` and `right`. `i = j = 0` assigns zero to both. The `while` loop runs while neither half is exhausted. It compares `left[i]` and `right[j]`, appends the smaller value, then increments that side's index. `append()` adds one value to the end of `result`.
+
+When either half runs out, `result.extend(left[i:])` adds the unconsumed remainder of `left`, and `result.extend(right[j:])` adds the remainder of `right`. One remainder is empty; the other is already sorted. `return result` gives back the merged list.
+
+This implementation is **stable**: equal values keep their original relative order. In the merge step, `left[i] <= right[j]` selects from the left half first when values tie. Stability matters when sorting records by one field and wanting their earlier order preserved for equal keys.
+
+Merge sort takes **O(n log n) time in all cases**: it splits into about `log n` levels, and merging across each level processes `n` items. This implementation uses **O(n) extra space** for temporary lists and merge results. Its recursive call stack is O(log n), smaller than the temporary-list space.
+
+## Quicksort with list comprehensions
+
+```python
+def quicksort(a):
+    if len(a) <= 1:
+        return a
+    pivot = a[len(a) // 2]
+    left  = [x for x in a if x < pivot]
+    mid   = [x for x in a if x == pivot]
+    right = [x for x in a if x > pivot]
+    return quicksort(left) + mid + quicksort(right)
+
+print(quicksort([5, 2, 4, 1, 4]))
+```
+
+Output:
+
+```text
+[1, 2, 4, 4, 5]
+```
+
+`if len(a) <= 1: return a` is the base case. `pivot = a[len(a) // 2]` chooses the value at the middle **index**. A **pivot** is the value used to split items into groups. For this example, the pivot is `a[2]`, or `4`.
+
+The expressions `[x for x in a if ...]` are **list comprehensions**. Each loops over every `x` in `a` and builds a new list containing values that match its condition. `left` gets values smaller than the pivot, `mid` gets equal values, and `right` gets larger values. Keeping equals in `mid` is important so duplicate values are not lost and do not need further recursive processing.
+
+`quicksort(left) + mid + quicksort(right)` sorts the outer groups recursively and concatenates the three lists in order. `+` concatenates lists; it does not add their elements numerically.
+
+This code is **not in-place**: the comprehensions and concatenations make new lists. Its average time is **O(n log n)**. If the pivot repeatedly splits into one large side and one tiny side, time is **O(n²)**. This middle-index rule gives balanced partitions on many inputs, including sorted distinct values, but does not guarantee balanced partitions for every possible input. Random or median-of-three pivot selection makes consistently poor splits less likely; the theoretical worst case remains O(n²).
+
+The classic in-place quicksort rearranges elements inside the original array and typically needs O(log n) average recursion-stack space, though its worst-case stack can be O(n). This list-building version has additional temporary list allocation, so it should not be described as in-place or as using only recursion-stack space. Quicksort is generally not stable. In normal Python code, use `sorted(a)` for a sorted copy or `a.sort()` to sort a list in place; the built-in sort is highly optimized.
+
+## Comparison at a glance
+
+| Property | Merge sort | This quicksort example |
+|---|---|---|
+| Main work | Merge sorted halves | Partition around a pivot |
+| Time | O(n log n) in all cases | O(n log n) average; O(n²) worst case |
+| Stability | Stable with left-first tie handling | Generally not stable |
+| Extra memory | O(n) | Allocates partition and concatenation lists; not in-place |
+
+# Python sorting: `sorted`, `key`, and stability
+
+`sorted(iterable)` returns a **new list** in sorted order and leaves the original iterable unchanged. `some_list.sort()` sorts that list **in place** and returns `None`. Both accept a `key` function, which maps each item to the value used for comparison. Python calls the key function once per item for each sort. Python's built-in sorting algorithm is **Timsort**: worst-case time is O(n log n), and it can approach O(n) on already or nearly sorted data.
+
+## Sort dictionaries using `key`
+
+```python
+incidents = [
+    {"title": "A", "sev": 2},
+    {"title": "B", "sev": 1},
+    {"title": "C", "sev": 2},
+    {"title": "D", "sev": 1},
+]
+by_sev = sorted(incidents, key=lambda i: i["sev"])
+print([i["title"] for i in by_sev])
+```
+
+Output:
+
+```text
+['B', 'D', 'A', 'C']
+```
+
+`incidents` is a list of dictionaries, each with a title and severity. `sorted(...)` creates a new list. The argument `key=lambda i: i["sev"]` tells it how to get the sort value from each item: for each dictionary `i`, read its `"sev"` field. The sort is ascending by default, so severity 1 comes before severity 2. `[i["title"] for i in by_sev]` is a list comprehension that extracts the titles in sorted order. The original `incidents` list remains in its original order.
+
+Here is the in-place counterpart:
+
+```python
+in_place = incidents.copy()
+result = in_place.sort(key=lambda i: i["sev"])
+print([i["title"] for i in in_place], result)
+```
+
+Output:
+
+```text
+['B', 'D', 'A', 'C'] None
+```
+
+`incidents.copy()` creates a separate outer list so this demonstration does not reorder the original list. `.sort(...)` rearranges `in_place`; it does not create and return a sorted list, so `result` is `None`. This is a common gotcha: do not write `in_place = in_place.sort()` because that would replace the list variable with `None`.
+
+## What a `lambda` means
+
+A **lambda** is a small anonymous function: a function expression without a `def` name. Its general shape is `lambda parameters: expression`. Calling it evaluates the expression and returns that value. A lambda body must be one expression; for multi-step logic, use a regular `def` function.
+
+```python
+double = lambda x: x * 2
+print(double(4))
+```
+
+Output:
+
+```text
+8
+```
+
+This is similar to writing:
+
+```python
+def double(x):
+    return x * 2
+```
+
+In `lambda x: x * 2`, `x` is the parameter and `x * 2` is the expression whose value is returned. In a sorting key such as `lambda i: i["sev"]`, `i` is each list item and the expression returns its severity. The lambda itself does not sort anything; it tells the sorting function which value to use.
+
+## Stability and preserving tie order
+
+A sort is **stable** when items with equal sort keys keep their original relative order. Python's `sorted` and `list.sort` are stable. In the severity example, B remains before D because both have severity 1, and A remains before C because both have severity 2.
+
+Stability allows multi-pass sorting. Sort by the secondary field first, then do a stable sort by the primary field:
+
+```python
+by_title = sorted(incidents, key=lambda i: i["title"])
+by_sev_then_title = sorted(by_title, key=lambda i: i["sev"])
+print([i["title"] for i in by_sev_then_title])
+```
+
+Output:
+
+```text
+['B', 'D', 'A', 'C']
+```
+
+The first pass orders titles alphabetically. The second pass groups by severity while retaining title order inside each equal-severity group. For these fields, an equivalent single sort is `sorted(incidents, key=lambda i: (i["sev"], i["title"]))`: tuple elements are compared from left to right, so severity is primary and title breaks ties.
+
+## Tuple keys and `reverse=True`
+
+```python
+two_keys = sorted(
+    incidents,
+    key=lambda i: (i["sev"], i["title"]),
+    reverse=True,
+)
+print([i["title"] for i in two_keys])
+```
+
+Output:
+
+```text
+['C', 'A', 'D', 'B']
+```
+
+The key is a tuple `(severity, title)`. Python compares tuple items from left to right: severity first, then title to break ties. `reverse=True` reverses the resulting order, so **both** severity and title are descending. In the supplied example, `two_keys` was created but not printed; the added `print` displays its order. `reverse=True` preserves stability for items whose complete sort keys compare equal: those items retain their input relative order.
+
+To sort severity descending but title ascending, use stable passes: first sort by title ascending, then sort by severity descending. The second pass keeps the title order among equal-severity items:
+
+```python
+by_title = sorted(incidents, key=lambda i: i["title"])
+by_sev_desc_title_asc = sorted(
+    by_title,
+    key=lambda i: i["sev"],
+    reverse=True,
+)
+print([i["title"] for i in by_sev_desc_title_asc])
+```
+
+Output:
+
+```text
+['A', 'C', 'B', 'D']
+```
